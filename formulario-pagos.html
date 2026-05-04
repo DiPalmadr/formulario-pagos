@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Registro de Pago</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --rojo: #ff4500;
+      --azul: #0000cc;
+      --gris: #f5f5f5;
+      --borde: #e0e0e0;
+      --texto: #222;
+      --fondo: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #f0f0f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 30px 16px;
+    }
+    .card {
+      background: white;
+      border: 2px solid var(--rojo);
+      border-radius: 12px;
+      padding: 36px 32px;
+      width: 100%;
+      max-width: 620px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      color: var(--rojo);
+      font-size: 28px;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    .subtitulo {
+      text-align: center;
+      color: var(--azul);
+      font-size: 14px;
+      margin-bottom: 28px;
+    }
+    .campo { margin-bottom: 18px; }
+    label {
+      display: block;
+      font-weight: 600;
+      color: var(--rojo);
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    select, input[type="text"], input[type="number"], input[type="date"], textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--borde);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: var(--texto);
+      background: white;
+      transition: border-color 0.2s;
+      appearance: auto;
+    }
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--rojo);
+    }
+    .fila-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .radio-grupo { display: flex; gap: 24px; margin-top: 4px; }
+    .radio-grupo label {
+      font-weight: 400;
+      color: var(--texto);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .radio-grupo input[type="radio"] { accent-color: var(--rojo); width: 16px; height: 16px; }
+    .separador { border: none; border-top: 1.5px solid var(--borde); margin: 24px 0; }
+
+    /* Sección desglose */
+    #seccion-desglose { display: none; }
+    #seccion-alicuotas-simple { display: none; }
+    .seccion-titulo {
+      color: var(--rojo);
+      font-weight: 600;
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+    .item-pago {
+      display: grid;
+      grid-template-columns: 1fr 140px auto;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .item-pago select, .item-pago input { margin: 0; }
+    .btn-eliminar {
+      background: none;
+      border: none;
+      color: #cc0000;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+      line-height: 1;
+    }
+    .btn-eliminar:hover { background: #fff0f0; }
+    .btn-agregar {
+      background: none;
+      border: 1.5px dashed var(--borde);
+      color: var(--rojo);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      width: 100%;
+      margin-top: 4px;
+      transition: all 0.2s;
+    }
+    .btn-agregar:hover { border-color: var(--rojo); background: #fff5f3; }
+
+    /* Total */
+    .total-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 0 0 0;
+      border-top: 2px solid var(--texto);
+      margin-top: 16px;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .total-aviso {
+      font-size: 12px;
+      color: #888;
+      margin-top: 6px;
+      text-align: right;
+    }
+    .total-ok { color: green; }
+    .total-mal { color: var(--rojo); }
+
+    /* Alícuotas simple */
+    .alicouta-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      font-size: 14px;
+      border-bottom: 1px solid var(--borde);
+    }
+    .alicouta-item:last-child { border-bottom: none; }
+    .tag-saldo { color: #888; font-size: 12px; margin-left: 8px; }
+
+    /* Botones */
+    .botones { display: flex; gap: 12px; margin-top: 28px; }
+    .btn-registrar {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-registrar:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-solo { background: var(--rojo); color: white; }
+    .btn-solo:hover:not(:disabled) { background: #cc3600; }
+    .btn-enviar { background: var(--azul); color: white; }
+    .btn-enviar:hover:not(:disabled) { background: #0000aa; }
+
+    /* Nota */
+    .nota-toggle {
+      color: var(--rojo);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+      padding: 0;
+      margin-top: 8px;
+    }
+    #campo-nota { margin-top: 10px; display: none; }
+
+    /* Loading */
+    .loading { text-align: center; color: #888; padding: 20px; font-size: 14px; }
+    .exito {
+      background: #e6ffe6;
+      border: 1.5px solid green;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      color: green;
+      font-weight: 600;
+      margin-top: 16px;
+      display: none;
+    }
+    .error-msg {
+      background: #fff0f0;
+      border: 1.5px solid var(--rojo);
+      border-radius: 8px;
+      padding: 12px;
+      color: var(--rojo);
+      font-size: 13px;
+      margin-top: 12px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>Registro de Pago</h1>
+  <div class="subtitulo" id="subtitulo-recibo">Recibo #<span id="nro-recibo">---</span></div>
+
+  <!-- Propietario -->
+  <div class="campo">
+    <label>Propietario *</label>
+    <select id="propietario" onchange="cargarDatosPropietario()">
+      <option value="">Cargando propietarios...</option>
+    </select>
+  </div>
+
+  <!-- Fecha y Valor -->
+  <div class="fila-2">
+    <div class="campo">
+      <label>Fecha *</label>
+      <input type="date" id="fecha"/>
+    </div>
+    <div class="campo">
+      <label>Valor pagado *</label>
+      <input type="number" id="valor-pagado" placeholder="$0.00" min="0" step="0.01" oninput="verificarTotal()"/>
+    </div>
+  </div>
+
+  <!-- Forma de pago y comprobante -->
+  <div class="fila-2">
+    <div class="campo">
+      <label>Forma de pago *</label>
+      <select id="forma-pago">
+        <option value="">Seleccionar...</option>
+        <option value="Efectivo">Efectivo</option>
+        <option value="Transferencia">Transferencia</option>
+        <option value="Cheque">Cheque</option>
+      </select>
+    </div>
+    <div class="campo">
+      <label>N° Comprobante</label>
+      <input type="text" id="comprobante" placeholder="Opcional"/>
+    </div>
+  </div>
+
+  <!-- Referente a -->
+  <div class="campo">
+    <label>Referente a *</label>
+    <div class="radio-grupo">
+      <label><input type="radio" name="referente" value="Alicuotas" onchange="cambiarModo()" checked/> Alícuotas</label>
+      <label><input type="radio" name="referente" value="Desglosar pagos" onchange="cambiarModo()"/> Desglosar pagos</label>
+    </div>
+  </div>
+
+  <hr class="separador"/>
+
+  <!-- MODO: Alícuotas simple -->
+  <div id="seccion-alicuotas-simple">
+    <div class="seccion-titulo">Alícuotas pendientes</div>
+    <div id="lista-alicuotas-simple">
+      <div class="loading">Selecciona un propietario</div>
+    </div>
+    <div class="total-box">
+      <span>TOTAL</span>
+      <span id="total-simple">$0.00</span>
+    </div>
+  </div>
+
+  <!-- MODO: Desglosar pagos -->
+  <div id="seccion-desglose">
+    <div class="seccion-titulo">Alícuotas</div>
+    <div id="items-alicuotas"></div>
+    <button class="btn-agregar" onclick="agregarItemAlicuota()">+ Agregar alícuota</button>
+
+    <br/><br/>
+    <div class="seccion-titulo">Otros (Cuotas Extra)</div>
+    <div id="items-extras"></div>
+    <button class="btn-agregar" onclick="agregarItemExtra()">+ Agregar cuota extra</button>
+
+    <div class="total-box">
+      <span>TOTAL</span>
+      <span id="total-desglose">$0.00</span>
+    </div>
+    <div class="total-aviso" id="aviso-total"></div>
+  </div>
+
+  <hr class="separador"/>
+
+  <!-- Nota -->
+  <button class="nota-toggle" onclick="toggleNota()">+ Añadir Nota</button>
+  <div id="campo-nota">
+    <textarea id="nota" rows="3" placeholder="Escribe una nota opcional..."></textarea>
+  </div>
+
+  <!-- Mensajes -->
+  <div class="exito" id="msg-exito">✅ ¡Pago registrado exitosamente!</div>
+  <div class="error-msg" id="msg-error">❌ Error al registrar. Intenta nuevamente.</div>
+
+  <!-- Botones -->
+  <div class="botones">
+    <button class="btn-registrar btn-solo" id="btn-registrar" onclick="enviarFormulario(false)" disabled>Registrar</button>
+    <button class="btn-registrar btn-enviar" id="btn-enviar" onclick="enviarFormulario(true)" disabled>Registrar y enviar</button>
+  </div>
+</div>
+
+<script>
+  // ===================== CONFIGURACIÓN =====================
+  const URL_PROPIETARIOS = 'https://dipalma.app.n8n.cloud/webhook/obtener-propietarios';
+  const URL_WEBHOOK = 'https://dipalma.app.n8n.cloud/webhook-test/registro-pagos';
+
+  const MESES = ['enero 2026','febrero 2026','marzo 2026','abril 2026','mayo 2026','junio 2026','julio 2026','agosto 2026','septiembre 2026','octubre 2026','noviembre 2026','diciembre 2026'];
+  const CUOTAS_EXTRA = ['C. Extra 1','C. Extra 2','C. Extra 3','C. Extra 4','C. Extra 5'];
+
+  let propietarios = [];
+  let datosPropietario = null;
+  let datosExtras = null;
+
+  // ===================== INICIALIZACIÓN =====================
+  window.onload = async () => {
+    // Fecha de hoy
+    const hoy = new Date().toISOString().split('T')[0];
+    document.getElementById('fecha').value = hoy;
+
+    // Número de recibo automático
+    document.getElementById('nro-recibo').textContent = String(Date.now()).slice(-6);
+
+    // Cargar propietarios
+    try {
+      const res = await fetch(URL_PROPIETARIOS);
+      const data = await res.json();
+      // data puede ser [{propietarios: [...]}] o directamente el array
+      const lista = Array.isArray(data) ? (data[0]?.propietarios || data) : data.propietarios || [];
+      propietarios = lista;
+
+      const sel = document.getElementById('propietario');
+      sel.innerHTML = '<option value="">Escoge un propietario</option>';
+      lista.forEach((p, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `${p.nombre} - Casa ${p.casa}`;
+        sel.appendChild(opt);
+      });
+    } catch(e) {
+      document.getElementById('propietario').innerHTML = '<option value="">Error al cargar</option>';
+    }
+
+    cambiarModo();
+  };
+
+  // ===================== PROPIETARIO =====================
+  function cargarDatosPropietario() {
+    const idx = document.getElementById('propietario').value;
+    if (idx === '') { datosPropietario = null; return; }
+    datosPropietario = propietarios[idx];
+    actualizarVista();
+    habilitarBotones();
+  }
+
+  // ===================== MODO =====================
+  function cambiarModo() {
+    const modo = document.querySelector('input[name="referente"]:checked').value;
+    document.getElementById('seccion-alicuotas-simple').style.display = modo === 'Alicuotas' ? 'block' : 'none';
+    document.getElementById('seccion-desglose').style.display = modo === 'Desglosar pagos' ? 'block' : 'none';
+    actualizarVista();
+  }
+
+  function actualizarVista() {
+    const modo = document.querySelector('input[name="referente"]:checked').value;
+    if (modo === 'Alicuotas') mostrarAlicuotasSimple();
+    else iniciarDesglose();
+  }
+
+  // ===================== MODO ALÍCUOTAS SIMPLE =====================
+  function mostrarAlicuotasSimple() {
+    const contenedor = document.getElementById('lista-alicuotas-simple');
+    if (!datosPropietario) {
+      contenedor.innerHTML = '<div class="loading">Selecciona un propietario</div>';
+      document.getElementById('total-simple').textContent = '$0.00';
+      return;
+    }
+
+    const valorAlicuota = parseFloat(datosPropietario.valorAlicuota || 0);
+    const mesesPendientes = MESES.filter(m => parseFloat(datosPropietario[m] || 0) > 0);
+
+    if (mesesPendientes.length === 0) {
+      contenedor.innerHTML = '<div class="loading">✅ Sin alícuotas pendientes</div>';
+      document.getElementById('total-simple').textContent = '$0.00';
+      return;
+    }
+
+    let html = '';
+    let total = 0;
+    const valorPagado = parseFloat(document.getElementById('valor-pagado').value) || 0;
+    let restante = valorPagado;
+
+    mesesPendientes.forEach(mes => {
+      const saldo = parseFloat(datosPropietario[mes] || 0);
+      let etiqueta = mes;
+      let monto = 0;
+      let tag = '';
+
+      if (saldo < valorAlicuota) {
+        etiqueta = `Saldo ${mes}`;
+        tag = '<span class="tag-saldo">(abono previo)</span>';
+      }
+
+      if (restante <= 0) return;
+
+      if (restante >= saldo) {
+        monto = saldo;
+        restante -= saldo;
+      } else {
+        monto = restante;
+        etiqueta = `Abono ${mes}`;
+        restante = 0;
+      }
+
+      total += monto;
+      html += `<div class="alicouta-item"><span>${etiqueta} ${tag}</span><span>$${monto.toFixed(2)}</span></div>`;
+    });
+
+    contenedor.innerHTML = html || '<div class="loading">Ingresa el valor pagado</div>';
+    document.getElementById('total-simple').textContent = `$${total.toFixed(2)}`;
+  }
+
+  // ===================== MODO DESGLOSAR =====================
+  function iniciarDesglose() {
+    if (!datosPropietario) return;
+    // Solo inicializar si está vacío
+    if (document.getElementById('items-alicuotas').children.length === 0) {
+      agregarItemAlicuota();
+    }
+    if (document.getElementById('items-extras').children.length === 0) {
+      agregarItemExtra();
+    }
+  }
+
+  function agregarItemAlicuota() {
+    const contenedor = document.getElementById('items-alicuotas');
+    const div = document.createElement('div');
+    div.className = 'item-pago';
+
+    const mesesPendientes = datosPropietario ? MESES.filter(m => parseFloat(datosPropietario[m] || 0) > 0) : MESES;
+    const valorAlicuota = datosPropietario ? parseFloat(datosPropietario.valorAlicuota || 0) : 0;
+
+    let opsMeses = mesesPendientes.map(m => {
+      const saldo = datosPropietario ? parseFloat(datosPropietario[m] || 0) : 0;
+      const label = saldo < valorAlicuota && saldo > 0 ? `Saldo ${m}` : m;
+      return `<option value="${m}" data-saldo="${saldo}">${label}</option>`;
+    }).join('');
+
+    div.innerHTML = `
+      <select onchange="calcularTotalDesglose()">${opsMeses}</select>
+      <input type="number" placeholder="$0.00" min="0" step="0.01" oninput="calcularTotalDesglose()"/>
+      <button class="btn-eliminar" onclick="this.parentElement.remove(); calcularTotalDesglose()">×</button>
+    `;
+    contenedor.appendChild(div);
+    calcularTotalDesglose();
+  }
+
+  function agregarItemExtra() {
+    const contenedor = document.getElementById('items-extras');
+    const div = document.createElement('div');
+    div.className = 'item-pago';
+
+    const extrasPendientes = datosPropietario ? CUOTAS_EXTRA.filter(c => parseFloat(datosPropietario[c] || 0) > 0) : CUOTAS_EXTRA;
+
+    let opsExtras = extrasPendientes.map(c => {
+      const saldo = datosPropietario ? parseFloat(datosPropietario[c] || 0) : 0;
+      return `<option value="${c}">${c} (Saldo: $${saldo})</option>`;
+    }).join('');
+
+    if (!opsExtras) opsExtras = '<option>Sin extras pendientes</option>';
+
+    div.innerHTML = `
+      <select onchange="calcularTotalDesglose()">${opsExtras}</select>
+      <input type="number" placeholder="$0.00" min="0" step="0.01" oninput="calcularTotalDesglose()"/>
+      <button class="btn-eliminar" onclick="this.parentElement.remove(); calcularTotalDesglose()">×</button>
+    `;
+    contenedor.appendChild(div);
+    calcularTotalDesglose();
+  }
+
+  function calcularTotalDesglose() {
+    let total = 0;
+    document.querySelectorAll('#items-alicuotas .item-pago input, #items-extras .item-pago input').forEach(inp => {
+      total += parseFloat(inp.value) || 0;
+    });
+    document.getElementById('total-desglose').textContent = `$${total.toFixed(2)}`;
+    verificarTotal();
+  }
+
+  function verificarTotal() {
+    const modo = document.querySelector('input[name="referente"]:checked').value;
+    if (modo === 'Alicuotas') { mostrarAlicuotasSimple(); habilitarBotones(); return; }
+
+    const valorPagado = parseFloat(document.getElementById('valor-pagado').value) || 0;
+    let totalDesglose = 0;
+    document.querySelectorAll('#items-alicuotas .item-pago input, #items-extras .item-pago input').forEach(inp => {
+      totalDesglose += parseFloat(inp.value) || 0;
+    });
+
+    const aviso = document.getElementById('aviso-total');
+    const diff = Math.abs(valorPagado - totalDesglose);
+
+    if (diff < 0.01) {
+      aviso.textContent = '✅ El total coincide con el valor pagado';
+      aviso.className = 'total-aviso total-ok';
+    } else {
+      aviso.textContent = `⚠️ Diferencia de $${diff.toFixed(2)} con el valor pagado`;
+      aviso.className = 'total-aviso total-mal';
+    }
+    habilitarBotones();
+  }
+
+  function habilitarBotones() {
+    const propietario = document.getElementById('propietario').value;
+    const valor = parseFloat(document.getElementById('valor-pagado').value) || 0;
+    const forma = document.getElementById('forma-pago').value;
+    const modo = document.querySelector('input[name="referente"]:checked').value;
+
+    let totalOk = true;
+    if (modo === 'Desglosar pagos') {
+      let totalDesglose = 0;
+      document.querySelectorAll('#items-alicuotas .item-pago input, #items-extras .item-pago input').forEach(inp => {
+        totalDesglose += parseFloat(inp.value) || 0;
+      });
+      totalOk = Math.abs(valor - totalDesglose) < 0.01;
+    }
+
+    const ok = propietario !== '' && valor > 0 && forma !== '' && totalOk;
+    document.getElementById('btn-registrar').disabled = !ok;
+    document.getElementById('btn-enviar').disabled = !ok;
+  }
+
+  // ===================== NOTA =====================
+  function toggleNota() {
+    const campo = document.getElementById('campo-nota');
+    campo.style.display = campo.style.display === 'none' ? 'block' : 'none';
+  }
+
+  // ===================== ENVIAR =====================
+  async function enviarFormulario(enviarNotificacion) {
+    const idx = document.getElementById('propietario').value;
+    const prop = propietarios[idx];
+    const modo = document.querySelector('input[name="referente"]:checked').value;
+
+    // Recopilar items alícuotas
+    const itemsAlicuotas = [];
+    document.querySelectorAll('#items-alicuotas .item-pago').forEach(row => {
+      const sel = row.querySelector('select');
+      const inp = row.querySelector('input');
+      if (sel && inp && inp.value) {
+        const mes = sel.value;
+        const valor = parseFloat(inp.value) || 0;
+        const saldoActual = datosPropietario ? parseFloat(datosPropietario[mes] || 0) : 0;
+        const valorAlicuota = datosPropietario ? parseFloat(datosPropietario.valorAlicuota || 0) : 0;
+        let tipo = 'Alícuota';
+        if (saldoActual < valorAlicuota && saldoActual > 0) tipo = 'Saldo';
+        else if (valor < saldoActual) tipo = 'Abono';
+        itemsAlicuotas.push({ mes, valor, tipo });
+      }
+    });
+
+    // Recopilar items extras
+    const itemsExtras = [];
+    document.querySelectorAll('#items-extras .item-pago').forEach(row => {
+      const sel = row.querySelector('select');
+      const inp = row.querySelector('input');
+      if (sel && inp && inp.value) {
+        itemsExtras.push({ cuota: sel.value, valor: parseFloat(inp.value) || 0 });
+      }
+    });
+
+    // Para modo alícuotas simple, calcular distribución
+    const itemsSimple = [];
+    if (modo === 'Alicuotas' && datosPropietario) {
+      const valorAlicuota = parseFloat(datosPropietario.valorAlicuota || 0);
+      const mesesPendientes = MESES.filter(m => parseFloat(datosPropietario[m] || 0) > 0);
+      let restante = parseFloat(document.getElementById('valor-pagado').value) || 0;
+
+      mesesPendientes.forEach(mes => {
+        if (restante <= 0) return;
+        const saldo = parseFloat(datosPropietario[mes] || 0);
+        let monto, tipo;
+        if (restante >= saldo) { monto = saldo; restante -= saldo; tipo = saldo < valorAlicuota ? 'Saldo' : 'Alícuota'; }
+        else { monto = restante; restante = 0; tipo = 'Abono'; }
+        itemsSimple.push({ mes, valor: monto, tipo });
+      });
+    }
+
+    const payload = {
+      propietario: prop.nombre,
+      casa: prop.casa,
+      correo: prop.correo,
+      whatsapp: prop.whatsapp,
+      fecha: document.getElementById('fecha').value,
+      valorPagado: parseFloat(document.getElementById('valor-pagado').value),
+      formaPago: document.getElementById('forma-pago').value,
+      comprobante: document.getElementById('comprobante').value,
+      nota: document.getElementById('nota').value,
+      referente: modo,
+      enviarNotificacion,
+      itemsAlicuotas: modo === 'Alicuotas' ? itemsSimple : itemsAlicuotas,
+      itemsExtras: modo === 'Alicuotas' ? [] : itemsExtras,
+      nroRecibo: document.getElementById('nro-recibo').textContent
+    };
+
+    document.getElementById('btn-registrar').disabled = true;
+    document.getElementById('btn-enviar').disabled = true;
+    document.getElementById('msg-error').style.display = 'none';
+
+    try {
+      await fetch(URL_WEBHOOK, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      document.getElementById('msg-exito').style.display = 'block';
+      setTimeout(() => { document.getElementById('msg-exito').style.display = 'none'; habilitarBotones(); }, 4000);
+    } catch(e) {
+      document.getElementById('msg-error').style.display = 'block';
+      habilitarBotones();
+    }
+  }
+</script>
+</body>
+</html>

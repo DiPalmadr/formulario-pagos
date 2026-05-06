@@ -441,59 +441,142 @@
   // ===================== MODO DESGLOSAR =====================
   function iniciarDesglose() {
     if (!datosPropietario) return;
-    // Solo inicializar si está vacío
-    if (document.getElementById('items-alicuotas').children.length === 0) {
-      agregarItemAlicuota();
-    }
-    if (document.getElementById('items-extras').children.length === 0) {
-      agregarItemExtra();
-    }
+    // Limpiar y reiniciar siempre que cambie el propietario o el modo
+    document.getElementById('items-alicuotas').innerHTML = '';
+    document.getElementById('items-extras').innerHTML = '';
+    agregarItemAlicuota();
+    agregarItemExtra();
+  }
+
+  function getMesesUsados() {
+    const usados = [];
+    document.querySelectorAll('#items-alicuotas .item-pago select').forEach(sel => {
+      if (sel.value) usados.push(sel.value);
+    });
+    return usados;
+  }
+
+  function getExtrasUsados() {
+    const usados = [];
+    document.querySelectorAll('#items-extras .item-pago select').forEach(sel => {
+      if (sel.value) usados.push(sel.value);
+    });
+    return usados;
+  }
+
+  function actualizarOpcionesMeses() {
+    const usados = getMesesUsados();
+    document.querySelectorAll('#items-alicuotas .item-pago').forEach(row => {
+      const sel = row.querySelector('select');
+      const valorActual = sel.value;
+      const valorAlicuota = datosPropietario ? parseFloat(datosPropietario.valorAlicuota || 0) : 0;
+      const mesesPendientes = datosPropietario ? MESES.filter(m => parseFloat(datosPropietario[m] || 0) > 0) : MESES;
+      sel.innerHTML = mesesPendientes
+        .filter(m => m === valorActual || !usados.includes(m))
+        .map(m => {
+          const saldo = datosPropietario ? parseFloat(datosPropietario[m] || 0) : 0;
+          const label = saldo < valorAlicuota && saldo > 0 ? `Saldo ${m} ($${saldo})` : `${m} ($${saldo})`;
+          return `<option value="${m}" data-saldo="${saldo}" ${m === valorActual ? 'selected' : ''}>${label}</option>`;
+        }).join('');
+      // Actualizar max del input
+      const inp = row.querySelector('input');
+      const saldo = datosPropietario ? parseFloat(datosPropietario[sel.value] || 0) : 0;
+      inp.max = saldo;
+    });
+  }
+
+  function actualizarOpcionesExtras() {
+    const usados = getExtrasUsados();
+    document.querySelectorAll('#items-extras .item-pago').forEach(row => {
+      const sel = row.querySelector('select');
+      const valorActual = sel.value;
+      const extrasPendientes = datosPropietario ? CUOTAS_EXTRA.filter(c => parseFloat(datosPropietario[c] || 0) > 0) : CUOTAS_EXTRA;
+      sel.innerHTML = extrasPendientes
+        .filter(c => c === valorActual || !usados.includes(c))
+        .map(c => {
+          const saldo = datosPropietario ? parseFloat(datosPropietario[c] || 0) : 0;
+          return `<option value="${c}" ${c === valorActual ? 'selected' : ''}>${c} (Saldo: $${saldo})</option>`;
+        }).join('');
+      if (!sel.innerHTML) sel.innerHTML = '<option>Sin extras pendientes</option>';
+      // Actualizar max del input
+      const inp = row.querySelector('input');
+      const saldo = datosPropietario ? parseFloat(datosPropietario[sel.value] || 0) : 0;
+      inp.max = saldo;
+    });
   }
 
   function agregarItemAlicuota() {
     const contenedor = document.getElementById('items-alicuotas');
+    const usados = getMesesUsados();
+    const mesesPendientes = datosPropietario ? MESES.filter(m => parseFloat(datosPropietario[m] || 0) > 0) : MESES;
+    const disponibles = mesesPendientes.filter(m => !usados.includes(m));
+
+    if (disponibles.length === 0) return; // No hay más meses disponibles
+
+    const valorAlicuota = datosPropietario ? parseFloat(datosPropietario.valorAlicuota || 0) : 0;
     const div = document.createElement('div');
     div.className = 'item-pago';
 
-    const mesesPendientes = datosPropietario ? MESES.filter(m => parseFloat(datosPropietario[m] || 0) > 0) : MESES;
-    const valorAlicuota = datosPropietario ? parseFloat(datosPropietario.valorAlicuota || 0) : 0;
-
-    let opsMeses = mesesPendientes.map(m => {
+    const opsMeses = disponibles.map(m => {
       const saldo = datosPropietario ? parseFloat(datosPropietario[m] || 0) : 0;
-      const label = saldo < valorAlicuota && saldo > 0 ? `Saldo ${m}` : m;
+      const label = saldo < valorAlicuota && saldo > 0 ? `Saldo ${m} ($${saldo})` : `${m} ($${saldo})`;
       return `<option value="${m}" data-saldo="${saldo}">${label}</option>`;
     }).join('');
 
+    const primerSaldo = datosPropietario ? parseFloat(datosPropietario[disponibles[0]] || 0) : 0;
+
     div.innerHTML = `
-      <select onchange="calcularTotalDesglose()">${opsMeses}</select>
-      <input type="number" placeholder="$0.00" min="0" step="0.01" oninput="calcularTotalDesglose()"/>
-      <button class="btn-eliminar" onclick="this.parentElement.remove(); calcularTotalDesglose()">×</button>
+      <select onchange="actualizarOpcionesMeses(); limitarInput(this); calcularTotalDesglose()">${opsMeses}</select>
+      <input type="number" placeholder="$0.00" min="0" max="${primerSaldo}" step="0.01" oninput="limitarValor(this); calcularTotalDesglose()"/>
+      <button class="btn-eliminar" onclick="this.parentElement.remove(); actualizarOpcionesMeses(); calcularTotalDesglose()">×</button>
     `;
     contenedor.appendChild(div);
+    actualizarOpcionesMeses();
     calcularTotalDesglose();
   }
 
   function agregarItemExtra() {
     const contenedor = document.getElementById('items-extras');
+    const usados = getExtrasUsados();
+    const extrasPendientes = datosPropietario ? CUOTAS_EXTRA.filter(c => parseFloat(datosPropietario[c] || 0) > 0) : CUOTAS_EXTRA;
+    const disponibles = extrasPendientes.filter(c => !usados.includes(c));
+
+    if (disponibles.length === 0) return; // No hay más extras disponibles
+
     const div = document.createElement('div');
     div.className = 'item-pago';
 
-    const extrasPendientes = datosPropietario ? CUOTAS_EXTRA.filter(c => parseFloat(datosPropietario[c] || 0) > 0) : CUOTAS_EXTRA;
-
-    let opsExtras = extrasPendientes.map(c => {
+    let opsExtras = disponibles.map(c => {
       const saldo = datosPropietario ? parseFloat(datosPropietario[c] || 0) : 0;
       return `<option value="${c}">${c} (Saldo: $${saldo})</option>`;
     }).join('');
 
     if (!opsExtras) opsExtras = '<option>Sin extras pendientes</option>';
 
+    const primerSaldo = datosPropietario ? parseFloat(datosPropietario[disponibles[0]] || 0) : 0;
+
     div.innerHTML = `
-      <select onchange="calcularTotalDesglose()">${opsExtras}</select>
-      <input type="number" placeholder="$0.00" min="0" step="0.01" oninput="calcularTotalDesglose()"/>
-      <button class="btn-eliminar" onclick="this.parentElement.remove(); calcularTotalDesglose()">×</button>
+      <select onchange="actualizarOpcionesExtras(); limitarInput(this); calcularTotalDesglose()">${opsExtras}</select>
+      <input type="number" placeholder="$0.00" min="0" max="${primerSaldo}" step="0.01" oninput="limitarValor(this); calcularTotalDesglose()"/>
+      <button class="btn-eliminar" onclick="this.parentElement.remove(); actualizarOpcionesExtras(); calcularTotalDesglose()">×</button>
     `;
     contenedor.appendChild(div);
+    actualizarOpcionesExtras();
     calcularTotalDesglose();
+  }
+
+  function limitarInput(sel) {
+    const row = sel.parentElement;
+    const inp = row.querySelector('input');
+    const saldo = datosPropietario ? parseFloat(datosPropietario[sel.value] || 0) : 0;
+    inp.max = saldo;
+    if (parseFloat(inp.value) > saldo) inp.value = saldo;
+  }
+
+  function limitarValor(inp) {
+    const max = parseFloat(inp.max);
+    if (!isNaN(max) && parseFloat(inp.value) > max) inp.value = max;
+    if (parseFloat(inp.value) < 0) inp.value = 0;
   }
 
   function calcularTotalDesglose() {
